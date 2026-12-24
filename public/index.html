@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Silsilah Keluarga Besar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #faf8f5;
+      color: #1f2937;
+      overflow: hidden;
+      user-select: none;
+    }
+    .dot-bg {
+      background-color: #faf8f5;
+      background-image: radial-gradient(#dcd6ce 1.15px, transparent 1.15px);
+      background-size: 22px 22px;
+    }
+    .card-shadow { box-shadow: 0 3px 10px rgba(180, 110, 40, 0.08); }
+    .floating-shadow { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
+    input, textarea, select { user-select: text; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #printArea, #printArea * { visibility: visible !important; }
+      #printArea {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        padding: 12px !important;
+      }
+      @page { size: landscape; margin: 10mm; }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+  <!-- HEADER ATAS -->
+  <header class="bg-white border-b border-orange-100 px-3 py-2.5 z-30 shrink-0 shadow-xs">
+    <div class="flex items-center justify-between gap-2 max-w-4xl mx-auto">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v4m0 0H7a2 2 0 00-2 2v2m7-4h5a2 2 0 012 2v2M5 16v2m7-2v2m7-2v2"/>
+            <circle cx="12" cy="3" r="1.5"/><circle cx="5" cy="14" r="1.5"/><circle cx="12" cy="14" r="1.5"/><circle cx="19" cy="14" r="1.5"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerTitle" class="font-bold text-sm sm:text-base text-gray-900 truncate">Silsilah Keluarga Besar</h1>
+          <div class="flex items-center gap-2 text-[11px] mt-0.5">
+            <span id="modeBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span> Mode Lihat
+            </span>
+            <span id="memberCountBadge" class="text-gray-500">• 0 Anggota</span>
+          </div>
+        </div>
+      </div>
+
+      <button id="toggleEditBtn" onclick="handleToggleEdit()" class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border border-orange-200 bg-orange-50/70 text-orange-700 font-semibold text-xs active:scale-95 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>
+        </svg>
+        <span id="toggleEditText">Buka Edit</span>
+      </button>
+    </div>
+
+    <!-- KOTAK PENCARIAN CEPAT -->
+    <div class="max-w-4xl mx-auto mt-2 relative">
+      <input id="searchInput" type="text" oninput="handleSearch(this.value)" placeholder="Cari nama, panggilan, gelar, atau kota..."
+        class="w-full bg-stone-100/90 border border-stone-200/80 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm focus:outline-none focus:border-orange-400 focus:bg-white transition" />
+      <svg class="w-4 h-4 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+      </svg>
+      <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-2 text-gray-400 hover:text-gray-600 text-xs font-bold px-1">✕</button>
+      <div id="searchResults" class="hidden absolute left-0 right-0 top-11 bg-white rounded-xl border border-orange-100 floating-shadow max-h-64 overflow-y-auto z-40 divide-y divide-gray-100"></div>
+    </div>
+  </header>
+
+  <!-- BANNER PEMULIHAN OTOMATIS JIKA CLOUD BERMASALAH -->
+  <div id="localRecoveryBanner" class="hidden bg-amber-50 border-b border-amber-200 px-3 py-2 text-xs text-amber-900 flex items-center justify-between gap-2 z-30">
+    <span id="localRecoveryText" class="leading-snug">Tersedia cadangan otomatis di memori HP.</span>
+    <button onclick="restoreFromLocalSnapshot()" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500 text-white font-semibold text-[11px]">Pulihkan</button>
+  </div>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 relative overflow-hidden">
+
+    <!-- TAB 1: DIAGRAM POHON -->
+    <section id="tabDiagram" class="w-full h-full relative dot-bg overflow-hidden">
+      <div class="absolute top-3 left-3 right-16 z-20 flex flex-col gap-2 pointer-events-none max-w-md">
+        <button id="addRootBtn" onclick="openAddModal(null, 'root')" class="hidden pointer-events-auto w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-98 transition">
+          <span>+ Tambah Leluhur / Buyut Utama</span>
+        </button>
+        <div id="tipsBar" class="bg-white/95 backdrop-blur-xs border border-orange-100 rounded-xl px-3 py-1.5 text-[11px] text-gray-600 shadow-xs truncate">
+          <strong class="text-orange-600">Tips:</strong> Geser, cubit zoom (10%–200%), atau ketuk kartu untuk profil lengkap
+        </div>
+      </div>
+
+      <!-- KONTROL KANAN (MODE, FIT ALL, ZOOM 10% - 200%) -->
+      <div class="absolute top-3 right-3 z-20 flex flex-col gap-2">
+        <div class="bg-white rounded-2xl border border-orange-100 floating-shadow p-1 flex flex-col gap-1">
+          <button id="viewModeIconBtn" onclick="setViewMode()" title="Mode Lihat" class="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+          <button id="editModeIconBtn" onclick="handleToggleEdit()" title="Mode Edit" class="w-9 h-9 rounded-xl text-gray-500 hover:bg-orange-50 flex items-center justify-center relative transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.1 2.1 0 112.97 2.97L7.5 18.79l-4 1 1-4 12.362-12.303z"/>
+            </svg>
+            <span id="pencilLockDot" class="w-3.5 h-3.5 rounded-full bg-gray-800 text-white text-[8px] flex items-center justify-center absolute bottom-0.5 right-0.5">🔒</span>
+          </button>
+        </div>
+
+        <button onclick="fitAllTree()" title="Muat Seluruh Silsilah ke Layar" class="w-11 h-11 bg-white rounded-2xl border border-orange-100 floating-shadow text-orange-600 flex flex-col items-center justify-center active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/>
+          </svg>
+          <span class="text-[8px] font-bold mt-0.5">Semua</span>
+        </button>
+
+        <div class="bg-white rounded-2xl border border-orange-100 floating-shadow flex flex-col items-center py-1 w-11">
+          <button onclick="zoomBy(0.15)" class="w-9 h-8 text-gray-700 font-bold text-lg flex items-center justify-center active:bg-gray-100 rounded-lg">+</button>
+          <button onclick="fitAllTree()" id="zoomLabel" title="Ketuk untuk muat semua" class="text-[10px] font-bold text-orange-600 py-0.5">80%</button>
+          <button onclick="zoomBy(-0.15)" class="w-9 h-8 text-gray-700 font-bold text-lg flex items-center justify-center active:bg-gray-100 rounded-lg">−</button>
+        </div>
+      </div>
+
+      <!-- KANVAS INTERAKTIF -->
+      <div id="canvasViewport" class="w-full h-full touch-none cursor-grab active:cursor-grabbing relative">
+        <div id="treeWorld" class="origin-top-left absolute top-0 left-0">
+          <svg id="treeLines" class="absolute top-0 left-0 pointer-events-none overflow-visible"></svg>
+          <div id="treeNodes" class="relative"></div>
+        </div>
+      </div>
+
+      <!-- STATUS KOSONG -->
+      <div id="emptyState" class="hidden absolute inset-0 flex items-center justify-center p-6 pointer-events-none z-10">
+        <div class="bg-white/95 border border-orange-200 rounded-2xl p-5 max-w-xs text-center floating-shadow pointer-events-auto">
+          <div class="w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mx-auto mb-3 text-xl font-bold">🌳</div>
+          <h3 class="font-bold text-gray-900 text-sm">Pohon Keluarga Masih Kosong</h3>
+          <p class="text-xs text-gray-500 mt-1 leading-relaxed">Ketuk <b>Buka Edit</b> di kanan atas lalu masukkan PIN keluarga untuk menambahkan leluhur pertama.</p>
+        </div>
+      </div>
+
+      <!-- PETA MINI (MINIMAP) -->
+      <div id="minimapBox" onclick="fitAllTree()" title="Ketuk untuk melihat semua" class="fixed bottom-20 left-3 z-20 w-28 h-20 bg-white/95 border border-orange-200 rounded-xl floating-shadow p-1.5 cursor-pointer">
+        <svg id="minimapSvg" class="w-full h-full"></svg>
+        <span class="absolute bottom-0.5 left-1.5 text-[8px] font-bold text-orange-700/80">Peta Pohon</span>
+      </div>
+
+      <!-- TOMBOL SIMPAN KE CLOUD -->
+      <button id="saveCloudBtn" onclick="saveToCloud()" class="hidden fixed bottom-20 right-4 z-30 w-16 h-16 rounded-full bg-orange-500 hover:bg-orange-600 text-white shadow-lg flex flex-col items-center justify-center active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+        </svg>
+        <span class="text-[10px] font-bold mt-0.5">Simpan</span>
+      </button>
+    </section>
+
+    <!-- TAB 2: INFORMASI, EKSPOR & BACKUP -->
+    <section id="tabInfo" class="hidden w-full h-full overflow-y-auto p-4 pb-24">
+      <div class="max-w-lg mx-auto space-y-4">
+        <div class="bg-white rounded-2xl border border-orange-100 p-4 card-shadow">
+          <h2 class="font-bold text-gray-900 text-sm mb-3">Ringkasan Silsilah</h2>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-orange-50 rounded-xl p-2.5">
+              <div id="statTotal" class="text-lg font-extrabold text-orange-600">0</div>
+              <div class="text-[11px] text-gray-600">Total Anggota</div>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-2.5">
+              <div id="statAlive" class="text-lg font-extrabold text-emerald-600">0</div>
+              <div class="text-[11px] text-gray-600">Masih Hidup</div>
+            </div>
+            <div class="bg-stone-100 rounded-xl p-2.5">
+              <div id="statDeceased" class="text-lg font-extrabold text-stone-600">0</div>
+              <div class="text-[11px] text-gray-600">Almarhum/ah</div>
+            </div>
+          </div>
+
+          <div id="renameFamilyBox" class="hidden mt-4 pt-3 border-t border-gray-100">
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Judul Silsilah Keluarga</label>
+            <div class="flex gap-2">
+              <input id="familyNameInput" type="text" class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-orange-400" />
+              <button onclick="updateFamilyName()" class="px-3.5 py-2 rounded-xl bg-orange-500 text-white text-xs font-semibold">Ubah</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- EKSPOR PDF & GAMBAR POHON -->
+        <div class="bg-white rounded-2xl border border-orange-100 p-4 card-shadow space-y-2.5">
+          <div>
+            <h2 class="font-bold text-gray-900 text-sm">Cetak PDF & Bagikan Diagram</h2>
+            <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+              Simpan bagan silsilah utuh menjadi dokumen PDF siap cetak atau gambar PNG untuk dibagikan ke grup WhatsApp keluarga.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportToPDF()" class="py-2.5 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-98">
+              <span>🖨️ Simpan PDF</span>
+            </button>
+            <button onclick="exportToPNG()" class="py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-98">
+              <span>🖼️ Unduh Gambar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- CADANGAN DATA 3 LAPIS -->
+        <div class="bg-white rounded-2xl border border-orange-100 p-4 card-shadow space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-gray-900 text-sm">Cadangan Data (Anti-Hilang 3 Lapis)</h2>
+              <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                Selain otomatis tersimpan di memori browser HP, unduh atau salin cadangan <b>.json</b> secara berkala.
+              </p>
+            </div>
+            <span id="localSaveBadge" class="shrink-0 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">Auto-Backup Aktif</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="downloadBackup()" class="py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-98">
+              <span>📥 Unduh .JSON</span>
+            </button>
+            <button onclick="copyBackupText()" class="py-2.5 px-3 rounded-xl bg-orange-50 text-orange-700 border border-orange-200 font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-98">
+              <span>📋 Salin Teks JSON</span>
+            </button>
+          </div>
+
+          <div class="pt-2 border-t border-gray-100 space-y-2">
+            <label class="block text-xs font-semibold text-gray-700">Pulihkan dari File .JSON (Wajib Mode Edit)</label>
+            <input id="restoreFileInput" type="file" accept=".json,application/json" onchange="restoreBackup(event)"
+              class="block w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100" />
+            <button onclick="restoreFromPastedText()" class="w-full py-2 px-3 rounded-xl bg-stone-100 text-stone-700 font-semibold text-xs">
+              Tempel Teks Cadangan JSON untuk Memulihkan
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DAFTAR SEMUA PROFIL -->
+    <section id="tabProfiles" class="hidden w-full h-full overflow-y-auto p-4 pb-24">
+      <div class="max-w-lg mx-auto space-y-2.5" id="profileListContainer"></div>
+    </section>
+  </main>
+
+  <!-- NAVIGASI BAWAH -->
+  <nav class="bg-white border-t border-orange-100 h-16 shrink-0 z-30 flex items-center justify-around px-2">
+    <button onclick="switchTab('info')" id="navInfo" class="flex flex-col items-center justify-center flex-1 py-1 text-gray-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 11v5m0-8h.01"/>
+      </svg>
+      <span class="text-[11px] font-medium mt-0.5">Informasi</span>
+    </button>
+    <button onclick="switchTab('diagram')" id="navDiagram" class="flex flex-col items-center justify-center flex-1 py-1 text-orange-600 bg-orange-50/70 rounded-xl mx-1">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v4m0 0H7a2 2 0 00-2 2v2m7-4h5a2 2 0 012 2v2M5 16v2m7-2v2m7-2v2"/>
+      </svg>
+      <span class="text-[11px] font-bold mt-0.5">Diagram</span>
+    </button>
+    <button onclick="switchTab('profiles')" id="navProfiles" class="flex flex-col items-center justify-center flex-1 py-1 text-gray-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2m18 0v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+        <circle cx="10" cy="7" r="4"/>
+      </svg>
+      <span class="text-[11px] font-medium mt-0.5">Profil</span>
+    </button>
+  </nav>
+
+  <!-- HALAMAN PROFIL LENGKAP (FULL OVERLAY DENGAN TAB INFORMASI, KONTAK, KELUARGA) -->
+  <div id="fullProfilePage" class="hidden fixed inset-0 bg-[#faf8f5] z-40 flex flex-col">
+    <div class="bg-white border-b border-orange-100 px-3 py-2.5 flex items-center justify-between shrink-0">
+      <button onclick="closeFullProfile()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-gray-700 font-semibold text-xs active:bg-gray-100">
+        <span class="text-base">←</span> Kembali
+      </button>
+      <span class="font-bold text-sm text-gray-900">Profil Anggota</span>
+      <button id="profilePageEditBtn" onclick="editCurrentProfile()" class="hidden px-3 py-1.5 rounded-xl bg-orange-500 text-white font-semibold text-xs">
+        ✏️ Edit
+      </button>
+      <div id="profilePageSpacer" class="w-12"></div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 pb-20">
+      <div id="fullProfileBody" class="max-w-lg mx-auto"></div>
+    </div>
+  </div>
+
+  <!-- MODAL MENU KONTEKSTUAL "BUAT HUBUNGAN" (DARI 4 TITIK KARTU) -->
+  <div id="relationMenuModal" class="hidden fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeRelationMenu()">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-4 floating-shadow space-y-2">
+      <h3 id="relationMenuTitle" class="font-bold text-center text-gray-900 text-sm pb-1">Buat Hubungan</h3>
+      <div id="relationMenuOptions" class="space-y-2"></div>
+      <button onclick="closeRelationMenu()" class="w-full py-2.5 rounded-xl bg-gray-100 text-gray-600 font-semibold text-xs mt-2">Batal</button>
+    </div>
+  </div>
+
+  <!-- MODAL PILIH PROFIL YANG SUDAH ADA -->
+  <div id="linkExistingModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeLinkExisting()">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 floating-shadow flex flex-col max-h-[80vh]">
+      <h3 id="linkExistingTitle" class="font-bold text-gray-900 text-sm mb-2">Pilih Profil yang Sudah Ada</h3>
+      <input id="linkSearchInput" type="text" oninput="renderLinkExistingList(this.value)" placeholder="Ketik nama anggota..."
+        class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs mb-2 focus:outline-none focus:border-orange-500" />
+      <div id="linkExistingList" class="flex-1 overflow-y-auto divide-y divide-gray-100 border border-gray-100 rounded-xl"></div>
+      <button onclick="closeLinkExisting()" class="w-full py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-xs mt-3">Tutup</button>
+    </div>
+  </div>
+
+  <!-- MODAL PIN KELUARGA -->
+  <div id="pinModal" class="hidden fixed inset-0 bg-black/45 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 floating-shadow">
+      <h3 class="font-bold text-gray-900 text-base">Masukkan PIN Keluarga</h3>
+      <p class="text-xs text-gray-500 mt-1">Diperlukan untuk menambah, mengubah, atau menghapus data silsilah.</p>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="••••••"
+        onkeydown="if(event.key==='Enter') submitPin()"
+        class="mt-3 w-full text-center tracking-widest text-lg font-bold border border-gray-300 rounded-xl py-2.5 focus:outline-none focus:border-orange-500" />
+      <p id="pinErrorText" class="hidden text-xs text-red-600 mt-1.5 font-medium"></p>
+      <div class="flex gap-2 mt-4">
+        <button onclick="closePinModal()" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-xs font-semibold">Batal</button>
+        <button id="pinSubmitBtn" onclick="submitPin()" class="flex-1 py-2.5 rounded-xl bg-orange-500 text-white text-xs font-semibold">Buka Kunci</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL FORM TAMBAH / EDIT ANGGOTA -->
+  <div id="formModal" class="hidden fixed inset-0 bg-black/45 z-50 flex items-end sm:items-center justify-center" onclick="if(event.target===this) closeFormModal()">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto floating-shadow">
+      <h3 id="formTitle" class="font-bold text-gray-900 text-base mb-3">Tambah Anggota</h3>
+      <form id="memberForm" onsubmit="submitMemberForm(event)" class="space-y-3 text-xs">
+
+        <!-- FOTO PROFIL DARI GALERI -->
+        <div class="flex items-center gap-3 bg-orange-50/60 p-2.5 rounded-2xl border border-orange-100">
+          <div id="formPhotoPreview" class="w-14 h-14 rounded-full bg-white border border-orange-200 flex items-center justify-center overflow-hidden text-2xl shrink-0">
+            👤
+          </div>
+          <div class="flex-1 min-w-0">
+            <label class="block font-semibold text-gray-700 mb-1">Foto Profil (Dari Galeri)</label>
+            <div class="flex items-center gap-2">
+              <label class="px-3 py-1.5 rounded-xl bg-orange-500 text-white font-semibold text-[11px] cursor-pointer">
+                Pilih Foto
+                <input id="fPhotoInput" type="file" accept="image/*" onchange="handlePhotoSelect(event)" class="hidden" />
+              </label>
+              <button type="button" id="removePhotoBtn" onclick="clearFormPhoto()" class="hidden px-2.5 py-1.5 rounded-xl bg-red-50 text-red-600 font-semibold text-[11px]">
+                Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Nama Lengkap *</label>
+          <input id="fName" type="text" required placeholder="Contoh: Ahmad Fatkhur Rahman" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Nama Panggilan</label>
+            <input id="fNickname" type="text" placeholder="Contoh: Fatkhur" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Jenis Kelamin</label>
+            <select id="fGender" class="w-full border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-orange-500">
+              <option value="M">Laki-laki</option>
+              <option value="F">Perempuan</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Gelar / Judul Tambahan (Opsional)</label>
+          <input id="fCustomTitle" type="text" placeholder="Contoh: Sesepuh Desa / H. / S.Pd." class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Urutan Anak ke-</label>
+            <input id="fBirthOrder" type="number" min="1" max="30" placeholder="1, 2, 3..." class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Status</label>
+            <select id="fStatus" onchange="toggleDeathYear()" class="w-full border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-orange-500">
+              <option value="alive">Masih Hidup</option>
+              <option value="deceased">Sudah Meninggal (Alm.)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Tanggal / Tahun Lahir</label>
+            <input id="fBirthDate" type="text" placeholder="1 Agu 2011 / 1975" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+          </div>
+          <div id="deathYearGroup" class="hidden">
+            <label class="block font-semibold text-gray-700 mb-1">Tanggal / Tahun Wafat</label>
+            <input id="fDeathDate" type="text" placeholder="Contoh: 2020" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+          </div>
+        </div>
+
+        <!-- KHUSUS TAMBAH SEPASANG ORANG TUA SEKALIGUS -->
+        <div id="secondParentGroup" class="hidden bg-orange-50/70 p-3 rounded-xl border border-orange-200 space-y-2">
+          <div class="font-bold text-orange-800">Data Pasangan Orang Tua Kedua (Ibu)</div>
+          <input id="fMotherName" type="text" placeholder="Nama Lengkap Ibu" class="w-full border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-orange-500" />
+        </div>
+
+        <div id="motherSelectGroup" class="hidden">
+          <label class="block font-semibold text-gray-700 mb-1">Dari Pasangan / Ibu Kandung</label>
+          <select id="fMotherId" class="w-full border border-gray-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:border-orange-500"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Nomor Telepon / WA</label>
+            <input id="fPhone" type="tel" placeholder="0812xxxxxxxx" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Pekerjaan</label>
+            <input id="fOccupation" type="text" placeholder="Contoh: Petani / Guru" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Tempat Tinggal</label>
+            <input id="fCity" type="text" placeholder="Bojonegoro, Jatim" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Kota Asal</label>
+            <input id="fOriginCity" type="text" placeholder="Kota asal" class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-gray-700 mb-1">Catatan / Riwayat Singkat</label>
+          <textarea id="fNotes" rows="2" placeholder="Kisah atau keterangan tambahan..." class="w-full border border-gray-300 rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500"></textarea>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeFormModal()" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-orange-500 text-white font-semibold">Terapkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AREA KHUSUS CETAK PDF -->
+  <div id="printArea" class="hidden"></div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-gray-900/90 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg text-center max-w-xs"></div>
+
+  <script>
+    const LOCAL_BACKUP_KEY = "silsilah_keluarga_auto_snapshot_v1";
+
+    let state = {
+      familyName: "Silsilah Keluarga Besar",
+      members: [],
+      editMode: false,
+      pin: "",
+      dirty: false,
+      scale: 0.8,
+      panX: 40,
+      panY: 95,
+      selectedId: null,
+      profileTab: "info"
+    };
+
+    let formContext = { mode: "add", relation: "root", targetId: null, editId: null, secondParentId: null, photoData: "" };
+    let linkContext = { targetId: null, relation: null };
+
+    // MIGRASI & NORMALISASI DATA LAMA AGAR TETAP KOMPATIBEL
+    function normalizeMembers(rawList) {
+      return rawList.map(m => ({
+        id: m.id,
+        name: m.name || "Tanpa Nama",
+        nickname: m.nickname || "",
+        customTitle: m.customTitle || "",
+        gender: m.gender || "M",
+        birthOrder: m.birthOrder || null,
+        status: m.status || "alive",
+        birthDate: m.birthDate || m.birthYear || "",
+        deathDate: m.deathDate || m.deathYear || "",
+        phone: m.phone || "",
+        occupation: m.occupation || "",
+        city: m.city || "",
+        originCity: m.originCity || "",
+        notes: m.notes || "",
+        photo: m.photo || "",
+        spouseIds: Array.isArray(m.spouseIds) ? m.spouseIds : [],
+        parentIds: Array.isArray(m.parentIds) ? m.parentIds : [],
+        isStepChild: Boolean(m.isStepChild)
+      }));
+    }
+
+    function saveLocalSnapshot() {
+      try {
+        if (state.members.length === 0) return;
+        localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify({
+          savedAt: new Date().toISOString(),
+          familyName: state.familyName,
+          members: state.members
+        }));
+      } catch (e) {}
+    }
+
+    function checkLocalSnapshotBanner() {
+      try {
+        const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+        if (!raw) return;
+        const snap = JSON.parse(raw);
+        if (Array.isArray(snap.members) && snap.members.length > 0 && state.members.length === 0) {
+          document.getElementById("localRecoveryText").textContent =
+            `Ditemukan cadangan otomatis di memori HP (${snap.members.length} anggota).`;
+          document.getElementById("localRecoveryBanner").classList.remove("hidden");
+        }
+      } catch (e) {}
+    }
+
+    function restoreFromLocalSnapshot() {
+      try {
+        const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+        if (!raw) return;
+        const snap = JSON.parse(raw);
+        state.familyName = snap.familyName || state.familyName;
+        state.members = normalizeMembers(snap.members || []);
+        document.getElementById("localRecoveryBanner").classList.add("hidden");
+        renderAll();
+        fitAllTree();
+        showToast("Data dipulihkan dari memori HP! Buka Edit lalu Simpan untuk mengunggah ke cloud.");
+      } catch (e) {
+        showToast("Gagal membaca memori lokal");
+      }
+    }
+
+    async function loadFromCloud() {
+      try {
+        const res = await fetch("/api/tree");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error server");
+        if (data.familyName) state.familyName = data.familyName;
+        if (Array.isArray(data.members)) state.members = normalizeMembers(data.members);
+        state.dirty = false;
+        saveLocalSnapshot();
+        checkLocalSnapshotBanner();
+        renderAll();
+        requestAnimationFrame(() => fitAllTree());
+      } catch (e) {
+        showToast("Gagal terhubung ke cloud, mengecek memori HP...");
+        checkLocalSnapshotBanner();
+      }
+    }
+
+    async function saveToCloud() {
+      if (!state.editMode) return;
+      const btn = document.getElementById("saveCloudBtn");
+      btn.disabled = true;
+      showToast("Menyimpan ke database...");
+      try {
+        const res = await fetch("/api/tree", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pin: state.pin,
+            familyName: state.familyName,
+            members: state.members
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || "Gagal menyimpan");
+        } else {
+          state.dirty = false;
+          saveLocalSnapshot();
+          updateDirtyUI();
+          showToast("Tersimpan permanen ke cloud!");
+        }
+      } catch (e) {
+        showToast("Koneksi terputus saat menyimpan");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function markDirty() {
+      state.dirty = true;
+      saveLocalSnapshot();
+      updateDirtyUI();
+      renderAll();
+    }
+
+    function updateDirtyUI() {
+      const btn = document.getElementById("saveCloudBtn");
+      if (state.editMode && state.dirty) btn.classList.remove("hidden");
+      else btn.classList.add("hidden");
+    }
+
+    // PIN & MODE EDIT
+    function handleToggleEdit() {
+      if (state.editMode) {
+        if (state.dirty && !confirm("Ada perubahan belum disimpan ke cloud. Tetap kunci mode edit?")) return;
+        setViewMode();
+      } else {
+        document.getElementById("pinInput").value = "";
+        document.getElementById("pinErrorText").classList.add("hidden");
+        document.getElementById("pinModal").classList.remove("hidden");
+        setTimeout(() => document.getElementById("pinInput").focus(), 50);
+      }
+    }
+
+    function closePinModal() {
+      document.getElementById("pinModal").classList.add("hidden");
+    }
+
+    async function submitPin() {
+      const pinVal = document.getElementById("pinInput").value.trim();
+      const errEl = document.getElementById("pinErrorText");
+      const subBtn = document.getElementById("pinSubmitBtn");
+      if (!pinVal) return;
+
+      subBtn.disabled = true;
+      subBtn.textContent = "Mengecek...";
+      try {
+        const res = await fetch("/api/tree", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin: pinVal, action: "verify" })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || "PIN salah";
+          errEl.classList.remove("hidden");
+        } else {
+          state.editMode = true;
+          state.pin = pinVal;
+          closePinModal();
+          updateModeUI();
+          renderAll();
+          if (!document.getElementById("fullProfilePage").classList.contains("hidden") && state.selectedId) {
+            openFullProfile(state.selectedId);
+          }
+          showToast("Mode Edit aktif");
+        }
+      } catch (e) {
+        errEl.textContent = "Gagal menghubungi server";
+        errEl.classList.remove("hidden");
+      } finally {
+        subBtn.disabled = false;
+        subBtn.textContent = "Buka Kunci";
+      }
+    }
+
+    function setViewMode() {
+      state.editMode = false;
+      state.pin = "";
+      updateModeUI();
+      renderAll();
+      if (!document.getElementById("fullProfilePage").classList.contains("hidden") && state.selectedId) {
+        openFullProfile(state.selectedId);
+      }
+    }
+
+    function updateModeUI() {
+      const badge = document.getElementById("modeBadge");
+      const toggleText = document.getElementById("toggleEditText");
+      const toggleBtn = document.getElementById("toggleEditBtn");
+      const viewIcon = document.getElementById("viewModeIconBtn");
+      const editIcon = document.getElementById("editModeIconBtn");
+      const lockDot = document.getElementById("pencilLockDot");
+      const addRootBtn = document.getElementById("addRootBtn");
+      const tipsBar = document.getElementById("tipsBar");
+      const renameBox = document.getElementById("renameFamilyBox");
+
+      if (state.editMode) {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-semibold";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Mode Edit Aktif';
+        toggleText.textContent = "Kunci Edit";
+        toggleBtn.className = "shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-500 text-white font-semibold text-xs active:scale-95 transition";
+        viewIcon.className = "w-9 h-9 rounded-xl text-gray-500 hover:bg-orange-50 flex items-center justify-center transition";
+        editIcon.className = "w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center relative transition";
+        lockDot.classList.add("hidden");
+        addRootBtn.classList.remove("hidden");
+        tipsBar.innerHTML = '<strong class="text-orange-600">Mode Edit:</strong> Ketuk + di sisi kartu atau buka profil untuk tambah hubungan';
+        renameBox.classList.remove("hidden");
+      } else {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium";
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span> Mode Lihat';
+        toggleText.textContent = "Buka Edit";
+        toggleBtn.className = "shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border border-orange-200 bg-orange-50/70 text-orange-700 font-semibold text-xs active:scale-95 transition";
+        viewIcon.className = "w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center transition";
+        editIcon.className = "w-9 h-9 rounded-xl text-gray-500 hover:bg-orange-50 flex items-center justify-center relative transition";
+        lockDot.classList.remove("hidden");
+        addRootBtn.classList.add("hidden");
+        tipsBar.innerHTML = '<strong class="text-orange-600">Tips:</strong> Geser, cubit zoom (10%–200%), atau ketuk kartu untuk profil lengkap';
+        renameBox.classList.add("hidden");
+      }
+      updateDirtyUI();
+    }
+
+    // HELPER RELASI & MULTI-JUDUL DINAMIS
+    const CARD_W = 138;
+    const CARD_H = 122;
+    const SPOUSE_GAP = 28;
+    const SIBLING_GAP = 34;
+    const GEN_GAP = 175;
+
+    function getMember(id) {
+      return state.members.find(m => m.id === id);
+    }
+
+    function getSpousesOf(person) {
+      if (!person || !Array.isArray(person.spouseIds)) return [];
+      return person.spouseIds.map(id => getMember(id)).filter(Boolean);
+    }
+
+    function getChildrenOfCouple(parentAId, parentBId) {
+      return state.members
+        .filter(m => {
+          const p = m.parentIds || [];
+          if (parentBId) return p.includes(parentAId) && p.includes(parentBId);
+          return p.includes(parentAId) && p.length === 1;
+        })
+        .sort((a, b) => (a.birthOrder || 999) - (b.birthOrder || 999));
+    }
+
+    function getAllChildrenOf(personId) {
+      return state.members
+        .filter(m => (m.parentIds || []).includes(personId))
+        .sort((a, b) => (a.birthOrder || 999) - (b.birthOrder || 999));
+    }
+
+    function getSiblingsOf(person) {
+      const pIds = person.parentIds || [];
+      if (pIds.length === 0) return [];
+      return state.members
+        .filter(m => m.id !== person.id && (m.parentIds || []).some(pid => pIds.includes(pid)))
+        .sort((a, b) => (a.birthOrder || 999) - (b.birthOrder || 999));
+    }
+
+    function extractYear(dateStr) {
+      const match = String(dateStr || "").match(/\b(1\d{3}|20\d{2})\b/);
+      return match ? parseInt(match[1], 10) : null;
+    }
+
+    function getAgeBadgeText(m) {
+      const bYear = extractYear(m.birthDate);
+      const dYear = extractYear(m.deathDate);
+      const nowYear = new Date().getFullYear();
+      if (m.status === "deceased") {
+        if (bYear && dYear) return `Alm. ${bYear}–${dYear}`;
+        if (bYear) return `Alm. Lahir ${bYear}`;
+        return "Almarhum/ah";
+      }
+      if (bYear) {
+        const age = Math.max(0, nowYear - bYear);
+        return `${bYear} • ${age} th`;
+      }
+      return m.birthDate ? m.birthDate : "Hidup";
+    }
+
+    // MULTI-JUDUL LENGKAP UNTUK HALAMAN PROFIL
+    function getMultiTitles(m) {
+      const titles = [];
+      if (m.customTitle) titles.push(m.customTitle);
+
+      const parents = (m.parentIds || []).map(pid => getMember(pid)).filter(Boolean);
+      if (parents.length > 0) {
+        const prefix = m.isStepChild ? "Anak tiri" : (m.birthOrder ? `Anak ke-${m.birthOrder}` : "Anak");
+        const pNames = parents.map(p => (p.gender === "F" ? "Ibu " : "Bapak ") + p.name).join(" & ");
+        titles.push(`${prefix} dari ${pNames}`);
+      }
+
+      const spouses = getSpousesOf(m);
+      spouses.forEach((sp, idx) => {
+        const mainSp = state.members.find(x => Array.isArray(x.spouseIds) && x.spouseIds.includes(m.id) && x.spouseIds.length > 1);
+        if (mainSp && mainSp.id === sp.id) {
+          const order = sp.spouseIds.indexOf(m.id) + 1;
+          titles.push(`${m.gender === "F" ? "Istri" : "Suami"} ke-${order} dari ${sp.name}`);
+        } else {
+          titles.push(`${m.gender === "F" ? "Istri" : "Suami"} dari ${sp.name}`);
+        }
+      });
+
+      const children = getAllChildrenOf(m.id);
+      if (children.length > 0) {
+        const role = m.gender === "F" ? "Ibu" : "Ayah";
+        const previewNames = children.slice(0, 3).map(c => c.nickname || c.name.split(" ")[0]).join(", ");
+        const extra = children.length > 3 ? ` (+${children.length - 3} lainnya)` : "";
+        titles.push(`${role} dari ${previewNames}${extra}`);
+      }
+
+      if (titles.length === 0) {
+        titles.push(m.gender === "F" ? "Perempuan • Leluhur / Anggota" : "Laki-laki • Leluhur / Anggota");
+      }
+      return titles;
+    }
+
+    // LABEL RINGKAS PADA KARTU POHON
+    function getShortCardRole(m) {
+      const parts = [];
+      if (m.isStepChild) parts.push("Anak Tiri");
+      else if (m.birthOrder) parts.push(`Anak ke-${m.birthOrder}`);
+
+      const children = getAllChildrenOf(m.id);
+      const spouses = getSpousesOf(m);
+      if (children.length > 0 || spouses.length > 0) {
+        parts.push(m.gender === "F" ? "Ibu" : "Ayah");
+      } else if (parts.length === 0) {
+        parts.push(m.gender === "F" ? "Putri" : "Putra");
+      }
+      return parts.join(" • ");
+    }
+
+    // ALGORITMA TATA LETAK POHON + GARIS BERWARNA
+    function computeTreeLayout() {
+      const positions = {};
+      const lines = [];
+      const visitedUnits = new Set();
+
+      const hasParents = new Set(state.members.filter(m => m.parentIds && m.parentIds.length > 0).map(m => m.id));
+      const roots = state.members.filter(m => {
+        if (hasParents.has(m.id)) return false;
+        const spouses = getSpousesOf(m);
+        if (spouses.some(s => hasParents.has(s.id))) return false;
+        for (const s of spouses) {
+          if (!hasParents.has(s.id)) {
+            if (m.gender === "F" && s.gender === "M") return false;
+            if (m.gender === s.gender && state.members.indexOf(m) > state.members.indexOf(s)) return false;
+          }
+        }
+        return true;
+      });
+
+      function measureUnit(primaryId) {
+        if (visitedUnits.has(primaryId)) return { unitWidth: 0, primary: null };
+        visitedUnits.add(primaryId);
+
+        const primary = getMember(primaryId);
+        if (!primary) return { unitWidth: 0, primary: null };
+        const spouses = getSpousesOf(primary);
+
+        const marriageGroups = [];
+        spouses.forEach((sp, idx) => {
+          marriageGroups.push({
+            spouse: sp,
+            spouseIndex: idx + 1,
+            children: getChildrenOfCouple(primary.id, sp.id)
+          });
+        });
+        const singleChildren = getChildrenOfCouple(primary.id, null);
+        if (singleChildren.length > 0 || marriageGroups.length === 0) {
+          marriageGroups.push({
+            spouse: null,
+            spouseIndex: 0,
+            children: singleChildren
+          });
+        }
+
+        let totalChildrenWidth = 0;
+        marriageGroups.forEach(g => {
+          g.childLayouts = g.children.map(ch => measureUnit(ch.id));
+          const groupW = g.childLayouts.reduce((acc, c, i) => acc + c.unitWidth + (i > 0 ? SIBLING_GAP : 0), 0);
+          g.width = groupW;
+          totalChildrenWidth += (totalChildrenWidth > 0 && groupW > 0 ? SIBLING_GAP : 0) + groupW;
+        });
+
+        const topRowCount = 1 + spouses.length;
+        const topRowWidth = topRowCount * CARD_W + (topRowCount - 1) * SPOUSE_GAP;
+        const unitWidth = Math.max(topRowWidth, totalChildrenWidth);
+
+        return { primary, spouses, marriageGroups, topRowWidth, totalChildrenWidth, unitWidth };
+      }
+
+      function placeUnit(layout, startX, y) {
+        if (!layout || !layout.primary) return;
+        const { primary, spouses, marriageGroups, topRowWidth, totalChildrenWidth, unitWidth } = layout;
+
+        let curTopX = startX + (unitWidth - topRowWidth) / 2;
+        positions[primary.id] = { x: curTopX, y };
+        const primaryCenterX = curTopX + CARD_W / 2;
+        const midY = y + CARD_H / 2;
+
+        const spouseCenters = {};
+        spouses.forEach(sp => {
+          curTopX += CARD_W + SPOUSE_GAP;
+          positions[sp.id] = { x: curTopX, y };
+          spouseCenters[sp.id] = curTopX + CARD_W / 2;
+        });
+
+        let curChildX = startX + (unitWidth - totalChildrenWidth) / 2;
+        const childY = y + GEN_GAP;
+
+        marriageGroups.forEach((g, gIdx) => {
+          // Warna garis: pernikahan pertama oranye (#e59a54), pernikahan ke-2 dst biru lembut (#38bdf8)
+          const lineColor = g.spouseIndex > 1 ? "#38bdf8" : "#e59a54";
+
+          if (g.spouse) {
+            const spCx = spouseCenters[g.spouse.id];
+            const leftX = Math.min(primaryCenterX, spCx);
+            const rightX = Math.max(primaryCenterX, spCx);
+            lines.push({ x1: leftX, y1: midY, x2: rightX, y2: midY, color: lineColor });
+
+            if (g.children.length > 0) {
+              const unionX = spouses.length > 1
+                ? (primaryCenterX * 0.25 + spCx * 0.75)
+                : (primaryCenterX + spCx) / 2;
+              const busY = y + CARD_H + 26 + gIdx * 7;
+              lines.push({ x1: unionX, y1: midY, x2: unionX, y2: busY, color: lineColor });
+
+              const childCenters = [];
+              g.childLayouts.forEach((cl, cIdx) => {
+                if (!cl.primary) return;
+                if (cIdx > 0) curChildX += SIBLING_GAP;
+                placeUnit(cl, curChildX, childY);
+                const cPos = positions[cl.primary.id];
+                const cCx = cPos.x + CARD_W / 2;
+                childCenters.push(cCx);
+                const childLineColor = cl.primary.isStepChild ? "#38bdf8" : lineColor;
+                lines.push({ x1: cCx, y1: busY, x2: cCx, y2: childY, color: childLineColor });
+                curChildX += cl.unitWidth;
+              });
+
+              if (childCenters.length > 0) {
+                const minCx = Math.min(unionX, ...childCenters);
+                const maxCx = Math.max(unionX, ...childCenters);
+                lines.push({ x1: minCx, y1: busY, x2: maxCx, y2: busY, color: lineColor });
+              }
+              curChildX += SIBLING_GAP;
+            }
+          } else if (g.children.length > 0) {
+            const busY = y + CARD_H + 26;
+            lines.push({ x1: primaryCenterX, y1: y + CARD_H, x2: primaryCenterX, y2: busY, color: lineColor });
+
+            const childCenters = [];
+            g.childLayouts.forEach((cl, cIdx) => {
+              if (!cl.primary) return;
+              if (cIdx > 0) curChildX += SIBLING_GAP;
+              placeUnit(cl, curChildX, childY);
+              const cPos = positions[cl.primary.id];
+              const cCx = cPos.x + CARD_W / 2;
+              childCenters.push(cCx);
+              lines.push({ x1: cCx, y1: busY, x2: cCx, y2: childY, color: lineColor });
+              curChildX += cl.unitWidth;
+            });
+
+            if (childCenters.length > 0) {
+              const minCx = Math.min(primaryCenterX, ...childCenters);
+              const maxCx = Math.max(primaryCenterX, ...childCenters);
+              lines.push({ x1: minCx, y1: busY, x2: maxCx, y2: busY, color: lineColor });
+            }
+          }
+        });
+      }
+
+      let globalX = 40;
+      roots.forEach((r, idx) => {
+        const layout = measureUnit(r.id);
+        if (layout.unitWidth > 0) {
+          if (idx > 0) globalX += 80;
+          placeUnit(layout, globalX, 40);
+          globalX += layout.unitWidth;
+        }
+      });
+
+      // Pengaman agar 100% anggota selalu tampil tanpa ada yang tersembunyi
+      state.members.forEach(m => {
+        if (!positions[m.id]) {
+          positions[m.id] = { x: globalX, y: 40 };
+          globalX += CARD_W + 30;
+        }
+      });
+
+      return { positions, lines };
+    }
+
+    // RENDER SEMUA KOMPONEN
+    function renderAll() {
+      document.getElementById("headerTitle").textContent = state.familyName;
+      document.getElementById("familyNameInput").value = state.familyName;
+      document.getElementById("memberCountBadge").textContent = `• ${state.members.length} Anggota`;
+
+      const aliveCount = state.members.filter(m => m.status !== "deceased").length;
+      document.getElementById("statTotal").textContent = state.members.length;
+      document.getElementById("statAlive").textContent = aliveCount;
+      document.getElementById("statDeceased").textContent = state.members.length - aliveCount;
+
+      const emptyEl = document.getElementById("emptyState");
+      if (state.members.length === 0) emptyEl.classList.remove("hidden");
+      else emptyEl.classList.add("hidden");
+
+      renderDiagram();
+      renderProfileList();
+    }
+
+    function renderAvatarHTML(m, sizeClass) {
+      if (m.photo) {
+        return `<img src="${m.photo}" alt="${escapeHtml(m.name)}" class="${sizeClass} rounded-full object-cover border border-orange-200 shrink-0" />`;
+      }
+      const isDeceased = m.status === "deceased";
+      const isFemale = m.gender === "F";
+      const bg = isDeceased ? "bg-stone-200 text-stone-600" : (isFemale ? "bg-amber-100 text-amber-700" : "bg-sky-100 text-sky-700");
+      return `<div class="${sizeClass} rounded-full ${bg} flex items-center justify-center font-bold shrink-0">${isFemale ? "👩" : "👨"}</div>`;
+    }
+
+    function renderDiagram() {
+      const { positions, lines } = computeTreeLayout();
+      const nodesEl = document.getElementById("treeNodes");
+      const linesEl = document.getElementById("treeLines");
+
+      linesEl.innerHTML = lines.map(l =>
+        `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="${l.color || '#e59a54'}" stroke-width="2.2" stroke-linecap="round"/>`
+      ).join("");
+
+      nodesEl.innerHTML = state.members.map(m => {
+        const pos = positions[m.id];
+        if (!pos) return "";
+        const isDeceased = m.status === "deceased";
+        const borderCol = state.selectedId === m.id
+          ? "border-orange-500 ring-2 ring-orange-300"
+          : (isDeceased ? "border-stone-300" : "border-orange-200");
+
+        // Badge urutan pasangan (Istri ke-1, Istri ke-2) jika multi-pasangan
+        let spouseOrderBadge = "";
+        const mainSpouse = state.members.find(x => Array.isArray(x.spouseIds) && x.spouseIds.includes(m.id) && x.spouseIds.length > 1);
+        if (mainSpouse) {
+          const ord = mainSpouse.spouseIds.indexOf(m.id) + 1;
+          spouseOrderBadge = `<span class="absolute -top-2.5 left-2 px-1.5 py-0.5 rounded-md bg-sky-500 text-white text-[8px] font-bold shadow-xs">${m.gender === "F" ? "Istri" : "Suami"} ke-${ord}</span>`;
+        }
+
+        const plusButtons = state.editMode ? `
+          <button onclick="event.stopPropagation(); openRelationMenu('${m.id}', 'top')" title="Tambah Orang Tua"
+            class="w-5 h-5 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center shadow-xs absolute -top-2.5 left-1/2 -translate-x-1/2 z-10">+</button>
+          <button onclick="event.stopPropagation(); openRelationMenu('${m.id}', 'bottom')" title="Tambah Anak"
+            class="w-5 h-5 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center shadow-xs absolute -bottom-2.5 left-1/2 -translate-x-1/2 z-10">+</button>
+          <button onclick="event.stopPropagation(); openRelationMenu('${m.id}', 'right')" title="Tambah Pasangan"
+            class="w-5 h-5 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center shadow-xs absolute top-1/2 -right-2.5 -translate-y-1/2 z-10">+</button>
+          <button onclick="event.stopPropagation(); openAddModal('${m.id}', 'sibling')" title="Tambah Saudara"
+            class="w-5 h-5 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center shadow-xs absolute top-1/2 -left-2.5 -translate-y-1/2 z-10">+</button>
+        ` : "";
+
+        return `
+          <div onclick="openFullProfile('${m.id}')" style="left:${pos.x}px; top:${pos.y}px; width:${CARD_W}px; height:${CARD_H}px;"
+            class="absolute bg-white rounded-2xl border ${borderCol} card-shadow px-2 py-2 flex flex-col items-center justify-between text-center cursor-pointer active:scale-95 transition">
+            ${spouseOrderBadge}
+            ${plusButtons}
+            ${renderAvatarHTML(m, "w-10 h-10 text-base")}
+            <div class="w-full min-w-0">
+              <div class="text-[9px] font-semibold text-orange-600 truncate">${escapeHtml(m.customTitle || getShortCardRole(m))}</div>
+              <div class="text-[11px] font-bold text-gray-900 leading-tight line-clamp-2 mt-0.5">${escapeHtml(m.name)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[9px] font-semibold ${isDeceased ? 'bg-stone-100 text-stone-600' : 'bg-orange-50 text-orange-700'} truncate max-w-full">
+              ${escapeHtml(getAgeBadgeText(m))}
+            </span>
+          </div>
+        `;
+      }).join("");
+
+      updateTransform();
+      renderMinimap(positions);
+    }
+
+    function renderMinimap(positions) {
+      const svg = document.getElementById("minimapSvg");
+      const coords = Object.values(positions);
+      if (coords.length === 0) { svg.innerHTML = ""; return; }
+      const minX = Math.min(...coords.map(c => c.x)) - 20;
+      const minY = Math.min(...coords.map(c => c.y)) - 20;
+      const maxX = Math.max(...coords.map(c => c.x + CARD_W)) + 20;
+      const maxY = Math.max(...coords.map(c => c.y + CARD_H)) + 20;
+      svg.setAttribute("viewBox", `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+      svg.innerHTML = coords.map(c =>
+        `<rect x="${c.x}" y="${c.y}" width="${CARD_W}" height="${CARD_H}" rx="18" fill="#f97316" opacity="0.8"/>`
+      ).join("");
+    }
+
+    function renderProfileList() {
+      const container = document.getElementById("profileListContainer");
+      if (state.members.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-gray-500 py-12">Belum ada anggota keluarga terdaftar.</div>`;
+        return;
+      }
+      container.innerHTML = state.members.map(m => `
+        <div onclick="openFullProfile('${m.id}')" class="bg-white rounded-2xl border border-orange-100 p-3 card-shadow flex items-center justify-between gap-3 cursor-pointer active:scale-98">
+          <div class="flex items-center gap-3 min-w-0">
+            ${renderAvatarHTML(m, "w-11 h-11 text-lg")}
+            <div class="min-w-0">
+              <div class="font-bold text-xs sm:text-sm text-gray-900 truncate">${escapeHtml(m.name)}</div>
+              <div class="text-[11px] text-orange-600 font-medium truncate">${escapeHtml(getMultiTitles(m)[0])}</div>
+              <div class="text-[10px] text-gray-400 truncate">${escapeHtml(getAgeBadgeText(m))} ${m.city ? '• ' + escapeHtml(m.city) : ''}</div>
+            </div>
+          </div>
+          <span class="text-sm text-gray-400">›</span>
+        </div>
+      `).join("");
+    }
+
+    // HALAMAN PROFIL LENGKAP (RAMAH ORANG TUA + MULTI-JUDUL + WHATSAPP + TAMBAH HUBUNGAN)
+    function openFullProfile(id, tab) {
+      const m = getMember(id);
+      if (!m) return;
+      state.selectedId = id;
+      if (tab) state.profileTab = tab;
+      renderDiagram();
+
+      const editBtn = document.getElementById("profilePageEditBtn");
+      const spacer = document.getElementById("profilePageSpacer");
+      if (state.editMode) {
+        editBtn.classList.remove("hidden");
+        spacer.classList.add("hidden");
+      } else {
+        editBtn.classList.add("hidden");
+        spacer.classList.remove("hidden");
+      }
+
+      const titles = getMultiTitles(m);
+      const parents = (m.parentIds || []).map(pid => getMember(pid)).filter(Boolean);
+      const spouses = getSpousesOf(m);
+      const siblings = getSiblingsOf(m);
+      const children = getAllChildrenOf(m.id);
+
+      const waUrl = formatWhatsAppUrl(m.phone);
+
+      const tabsHeader = `
+        <div class="grid grid-cols-3 bg-white rounded-2xl p-1 border border-orange-100 card-shadow mb-3 text-xs font-semibold">
+          <button onclick="openFullProfile('${m.id}', 'info')" class="py-2 rounded-xl ${state.profileTab === 'info' ? 'bg-orange-500 text-white' : 'text-gray-500'}">Informasi</button>
+          <button onclick="openFullProfile('${m.id}', 'contact')" class="py-2 rounded-xl ${state.profileTab === 'contact' ? 'bg-orange-500 text-white' : 'text-gray-500'}">Kontak</button>
+          <button onclick="openFullProfile('${m.id}', 'family')" class="py-2 rounded-xl ${state.profileTab === 'family' ? 'bg-orange-500 text-white' : 'text-gray-500'}">Keluarga</button>
+        </div>
+      `;
+
+      let tabContent = "";
+      if (state.profileTab === "info") {
+        tabContent = `
+          <div class="bg-white rounded-2xl border border-orange-100 p-4 card-shadow space-y-3 text-xs">
+            <div>
+              <div class="text-[11px] text-gray-400 font-semibold mb-1">Peran & Kedudukan Keluarga</div>
+              <div class="space-y-1">
+                ${titles.map(t => `<div class="px-2.5 py-1.5 rounded-xl bg-orange-50 text-orange-800 font-semibold">${escapeHtml(t)}</div>`).join("")}
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-gray-100">
+              <div><span class="text-gray-400 block">Nama Panggilan</span><span class="font-bold text-gray-800">${escapeHtml(m.nickname || "-")}</span></div>
+              <div><span class="text-gray-400 block">Jenis Kelamin</span><span class="font-bold text-gray-800">${m.gender === "F" ? "Perempuan" : "Laki-laki"}</span></div>
+              <div><span class="text-gray-400 block">Tanggal / Tahun Lahir</span><span class="font-bold text-gray-800">${escapeHtml(m.birthDate || "-")}</span></div>
+              <div><span class="text-gray-400 block">Status</span><span class="font-bold text-gray-800">${m.status === "deceased" ? `Meninggal (${escapeHtml(m.deathDate || "-")})` : "Masih Hidup"}</span></div>
+              <div><span class="text-gray-400 block">Pekerjaan</span><span class="font-bold text-gray-800">${escapeHtml(m.occupation || "-")}</span></div>
+              <div><span class="text-gray-400 block">Tempat Tinggal</span><span class="font-bold text-gray-800">${escapeHtml(m.city || "-")}</span></div>
+              <div class="col-span-2"><span class="text-gray-400 block">Kota Asal</span><span class="font-bold text-gray-800">${escapeHtml(m.originCity || "-")}</span></div>
+            </div>
+            ${m.notes ? `
+              <div class="pt-2 border-t border-gray-100">
+                <span class="text-gray-400 block mb-1">Catatan / Riwayat</span>
+                <p class="text-gray-700 leading-relaxed bg-stone-50 p-2.5 rounded-xl">${escapeHtml(m.notes)}</p>
+              </div>` : ""}
+          </div>
+        `;
+      } else if (state.profileTab === "contact") {
+        tabContent = `
+          <div class="bg-white rounded-2xl border border-orange-100 p-4 card-shadow space-y-3 text-xs">
+            <div>
+              <span class="text-gray-400 block mb-1">Nomor Telepon / WhatsApp</span>
+              <div class="text-base font-extrabold text-gray-900">${escapeHtml(m.phone || "Belum diisi")}</div>
+            </div>
+            ${waUrl ? `
+              <div class="grid grid-cols-2 gap-2">
+                <a href="${waUrl}" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs">
+                  <span>💬 Hubungi WhatsApp</span>
+                </a>
+                <button onclick="copyText('${escapeHtml(m.phone)}', 'Nomor disalin')" class="py-2.5 px-3 rounded-xl bg-stone-100 text-stone-700 font-semibold text-xs">
+                  📋 Salin Nomor
+                </button>
+              </div>
+            ` : `<p class="text-gray-400 text-[11px]">Aktifkan Mode Edit lalu ketuk Edit di kanan atas untuk menambahkan nomor telepon anggota ini.</p>`}
+            <div class="pt-2 border-t border-gray-100">
+              <span class="text-gray-400 block mb-1">Alamat / Domisili Saat Ini</span>
+              <div class="font-semibold text-gray-800">${escapeHtml(m.city || "-")}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        const easyAddButtons = state.editMode ? `
+          <div class="bg-orange-50/80 rounded-2xl border border-orange-200 p-3.5 space-y-2 mb-3">
+            <div class="font-bold text-orange-900 text-xs">Tambah Hubungan Keluarga untuk ${escapeHtml(m.nickname || m.name)}:</div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button onclick="openRelationMenu('${m.id}', 'top')" class="py-2.5 px-3 rounded-xl bg-white border border-orange-200 text-orange-800 font-bold shadow-2xs">+ Orang Tua</button>
+              <button onclick="openRelationMenu('${m.id}', 'right')" class="py-2.5 px-3 rounded-xl bg-white border border-orange-200 text-orange-800 font-bold shadow-2xs">+ Pasangan</button>
+              <button onclick="openRelationMenu('${m.id}', 'bottom')" class="py-2.5 px-3 rounded-xl bg-white border border-orange-200 text-orange-800 font-bold shadow-2xs">+ Anak</button>
+              <button onclick="openAddModal('${m.id}', 'sibling')" class="py-2.5 px-3 rounded-xl bg-white border border-orange-200 text-orange-800 font-bold shadow-2xs">+ Saudara</button>
+            </div>
+          </div>
+        ` : "";
+
+        const renderRelGroup = (label, list) => `
+          <div class="bg-white rounded-2xl border border-orange-100 p-3.5 card-shadow">
+            <div class="text-[11px] font-bold text-gray-400 mb-2">${label} (${list.length})</div>
+            ${list.length === 0 ? `<div class="text-xs text-gray-400">Belum ada data</div>` : `
+              <div class="space-y-2">
+                ${list.map(item => `
+                  <div onclick="openFullProfile('${item.id}', 'info')" class="flex items-center justify-between p-2 rounded-xl bg-stone-50 hover:bg-orange-50 cursor-pointer">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      ${renderAvatarHTML(item, "w-8 h-8 text-sm")}
+                      <div class="min-w-0">
+                        <div class="font-bold text-xs text-gray-900 truncate">${escapeHtml(item.name)}</div>
+                        <div class="text-[10px] text-orange-600 truncate">${escapeHtml(getAgeBadgeText(item))}</div>
+                      </div>
+                    </div>
+                    <span class="text-xs text-gray-400">Lihat ›</span>
+                  </div>
+                `).join("")}
+              </div>
+            `}
+          </div>
+        `;
+
+        tabContent = `
+          ${easyAddButtons}
+          <div class="space-y-3">
+            ${renderRelGroup("Orang Tua", parents)}
+            ${renderRelGroup("Pasangan", spouses)}
+            ${renderRelGroup("Saudara Kandung", siblings)}
+            ${renderRelGroup("Anak-anak", children)}
+            ${state.editMode ? `
+              <button onclick="deleteMember('${m.id}')" class="w-full py-3 rounded-2xl bg-red-50 border border-red-200 text-red-600 font-bold text-xs">
+                🗑️ Hapus Anggota Ini dari Silsilah
+              </button>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      document.getElementById("fullProfileBody").innerHTML = `
+        <div class="flex flex-col items-center text-center mb-4">
+          ${renderAvatarHTML(m, "w-20 h-20 text-4xl shadow-md")}
+          <h2 class="font-extrabold text-lg text-gray-900 mt-2.5 leading-snug">${escapeHtml(m.name)}</h2>
+          <span class="mt-1 px-3 py-0.5 rounded-full text-xs font-semibold ${m.status === 'deceased' ? 'bg-stone-200 text-stone-700' : 'bg-orange-100 text-orange-700'}">
+            ${escapeHtml(getAgeBadgeText(m))}
+          </span>
+        </div>
+        ${tabsHeader}
+        ${tabContent}
+      `;
+
+      document.getElementById("fullProfilePage").classList.remove("hidden");
+    }
+
+    function closeFullProfile() {
+      document.getElementById("fullProfilePage").classList.add("hidden");
+    }
+
+    function editCurrentProfile() {
+      if (state.selectedId) openEditModal(state.selectedId);
+    }
+
+    function formatWhatsAppUrl(phone) {
+      let digits = String(phone || "").replace(/\D/g, "");
+      if (!digits) return "";
+      if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+      return `https://wa.me/${digits}`;
+    }
+
+    // MENU KONTEKSTUAL "BUAT HUBUNGAN" (4 TITIK KARTU)
+    function openRelationMenu(targetId, direction) {
+      if (!state.editMode) return;
+      const target = getMember(targetId);
+      if (!target) return;
+      const box = document.getElementById("relationMenuOptions");
+      const title = document.getElementById("relationMenuTitle");
+
+      if (direction === "top") {
+        title.textContent = `Tambah Orang Tua untuk ${target.nickname || target.name}`;
+        box.innerHTML = `
+          <button onclick="closeRelationMenu(); openAddModal('${targetId}', 'father')" class="w-full py-2.5 px-3 rounded-xl border border-gray-200 hover:bg-orange-50 font-semibold text-xs text-gray-800">👨 Tambah Ayah</button>
+          <button onclick="closeRelationMenu(); openAddModal('${targetId}', 'mother')" class="w-full py-2.5 px-3 rounded-xl border border-gray-200 hover:bg-orange-50 font-semibold text-xs text-gray-800">👩 Tambah Ibu</button>
+          <button onclick="closeRelationMenu(); openAddModal('${targetId}', 'both_parents')" class="w-full py-2.5 px-3 rounded-xl border border-orange-200 bg-orange-50/70 font-bold text-xs text-orange-800">👫 Tambah Sepasang Orang Tua (Ayah & Ibu)</button>
+          <button onclick="closeRelationMenu(); openLinkExisting('${targetId}', 'parent')" class="w-full py-2.5 px-3 rounded-xl border border-gray-200 hover:bg-stone-50 font-semibold text-xs text-gray-700">🔗 Dengan profil yang ada</button>
+        `;
+      } else if (direction === "right") {
+        title.textContent = `Tambah Pasangan untuk ${target.nickname || target.name}`;
+        box.innerHTML = `
+          <button onclick="closeRelationMenu(); openAddModal('${targetId}', 'husband')" class="w-full py-2.5 px-3 rounded-xl border border-gray-200 hover:bg-orange-50 font-semibold text-xs text-gray-800">👨 Tambah Suami</button>
+          <button onclick="closeRelationMenu(); openAddModal('${targetId}', 'wife')" class="w-full py-2.5 px-3 rounded-xl border border-gray-200 hover:bg-orange-50 font-semibold text-xs text-gray-800">👩 Tambah Istri</button>
+          <button onclick="closeRelationMenu(); openLinkExisting('${targetId}', 'spouse')" class="w-full py-2.5 px-3 rounded-xl border border-gray-200 hover:bg-stone-50 font-semibold text-xs text-gray-700">🔗 Dengan profil yang ada</button>
+        `;
+      } else if (direction === "bottom") {
+        title.textContent = `Tambah Anak untuk ${target.nickname || target.name}`;
+        const spouses = getSpousesOf(target);
+        let spouseButtons = "";
+        if (spouses.length === 1) {
+          spouseButtons = `<button onclick="closeRelationMenu(); openAddModal('${targetId}', 'child', '${spouses[0].id}')" class="w-full py-2.5 px-3 rounded-xl border border-orange-200 bg-orange-50/70 font-bold text-xs text-orange-800">👶 Anak bersama ${escapeHtml(spouses[0].name)}</button>`;
+        } else if (spouses.length > 1) {
+          spouseButtons = spouses.map((sp, i) => `
+            <button onclick="closeRelationMenu(); openAddModal('${targetId}', 'child', '${sp.id}')" class="w-full py-2.5 px-3 rounded-xl border border-orange-200 bg-orange-50/70 font-bold text-xs text-orange-800">
+              👶 Anak bersama Pasangan ke-${i + 1} (${escapeHtml(sp.name)})
+            </button>
+          `).join("");
+        } else {
+          spouseButtons = `<button onclick="closeRelationMenu(); openAddModal('${targetId}', 'child', null)" class="w-full py-2.5 px-3 rounded-xl border border-orange-200 bg-orange-50/70 font-bold text-xs text-orange-800">👶 Tambah Anak Kandung</button>`;
+        }
+
+        box.innerHTML = `
+          ${spouseButtons}
+          <button onclick="closeRelationMenu(); openAddModal('${targetId}', 'stepchild', null)" class="w-full py-2.5 px-3 rounded-xl border border-sky-200 bg-sky-50/70 font-semibold text-xs text-sky-800">🧒 Tambah Anak Tiri / Anak Tunggal</button>
+          <button onclick="closeRelationMenu(); openLinkExisting('${targetId}', 'child')" class="w-full py-2.5 px-3 rounded-xl border border-gray-200 hover:bg-stone-50 font-semibold text-xs text-gray-700">🔗 Dengan profil yang ada</button>
+        `;
+      }
+
+      document.getElementById("relationMenuModal").classList.remove("hidden");
+    }
+
+    function closeRelationMenu() {
+      document.getElementById("relationMenuModal").classList.add("hidden");
+    }
+
+    // HUBUNGKAN DENGAN PROFIL YANG SUDAH ADA
+    function openLinkExisting(targetId, relation) {
+      linkContext = { targetId, relation };
+      document.getElementById("linkSearchInput").value = "";
+      renderLinkExistingList("");
+      document.getElementById("linkExistingModal").classList.remove("hidden");
+    }
+
+    function closeLinkExisting() {
+      document.getElementById("linkExistingModal").classList.add("hidden");
+    }
+
+    function renderLinkExistingList(q) {
+      const term = q.trim().toLowerCase();
+      const candidates = state.members.filter(m =>
+        m.id !== linkContext.targetId &&
+        (!term || m.name.toLowerCase().includes(term) || (m.nickname && m.nickname.toLowerCase().includes(term)))
+      );
+      const listEl = document.getElementById("linkExistingList");
+      if (candidates.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-gray-400">Tidak ada profil lain yang cocok.</div>`;
+        return;
+      }
+      listEl.innerHTML = candidates.map(c => `
+        <button onclick="applyLinkExisting('${c.id}')" class="w-full text-left px-3 py-2.5 hover:bg-orange-50 flex items-center justify-between text-xs">
+          <div>
+            <div class="font-bold text-gray-900">${escapeHtml(c.name)}</div>
+            <div class="text-[10px] text-gray-500">${escapeHtml(getAgeBadgeText(c))}</div>
+          </div>
+          <span class="px-2 py-1 rounded-lg bg-orange-100 text-orange-700 font-bold text-[10px]">Hubungkan</span>
+        </button>
+      `).join("");
+    }
+
+    function applyLinkExisting(existingId) {
+      const target = getMember(linkContext.targetId);
+      const other = getMember(existingId);
+      if (!target || !other) return;
+
+      if (linkContext.relation === "spouse") {
+        target.spouseIds = Array.from(new Set([...target.spouseIds, other.id]));
+        other.spouseIds = Array.from(new Set([...other.spouseIds, target.id]));
+      } else if (linkContext.relation === "parent") {
+        target.parentIds = Array.from(new Set([...target.parentIds, other.id]));
+        if (target.parentIds.length === 2) {
+          const p1 = getMember(target.parentIds[0]);
+          const p2 = getMember(target.parentIds[1]);
+          if (p1 && p2) {
+            p1.spouseIds = Array.from(new Set([...p1.spouseIds, p2.id]));
+            p2.spouseIds = Array.from(new Set([...p2.spouseIds, p1.id]));
+          }
+        }
+      } else if (linkContext.relation === "child") {
+        const spouses = getSpousesOf(target);
+        other.parentIds = spouses.length === 1 ? [target.id, spouses[0].id] : [target.id];
+      }
+
+      closeLinkExisting();
+      markDirty();
+      if (!document.getElementById("fullProfilePage").classList.contains("hidden")) {
+        openFullProfile(target.id, "family");
+      }
+      showToast("Berhasil dihubungkan (tekan Simpan untuk mengunggah)");
+    }
+
+    // KOMPRESI FOTO DARI GALERI HP (140x140 PX JPEG ~10KB)
+    function handlePhotoSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const SIZE = 140;
+          canvas.width = SIZE;
+          canvas.height = SIZE;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, SIZE, SIZE);
+          formContext.photoData = canvas.toDataURL("image/jpeg", 0.72);
+          updateFormPhotoPreview();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearFormPhoto() {
+      formContext.photoData = "";
+      document.getElementById("fPhotoInput").value = "";
+      updateFormPhotoPreview();
+    }
+
+    function updateFormPhotoPreview() {
+      const prev = document.getElementById("formPhotoPreview");
+      const remBtn = document.getElementById("removePhotoBtn");
+      if (formContext.photoData) {
+        prev.innerHTML = `<img src="${formContext.photoData}" class="w-full h-full object-cover" />`;
+        remBtn.classList.remove("hidden");
+      } else {
+        prev.innerHTML = "👤";
+        remBtn.classList.add("hidden");
+      }
+    }
+
+    // FORM TAMBAH & EDIT ANGGOTA
+    function openAddModal(targetId, relation, secondParentId = null) {
+      if (!state.editMode) return;
+      formContext = { mode: "add", relation, targetId, editId: null, secondParentId, photoData: "" };
+      document.getElementById("memberForm").reset();
+      updateFormPhotoPreview();
+      document.getElementById("deathYearGroup").classList.add("hidden");
+      document.getElementById("motherSelectGroup").classList.add("hidden");
+      document.getElementById("secondParentGroup").classList.add("hidden");
+
+      const titles = {
+        root: "Tambah Leluhur / Buyut Utama",
+        father: "Tambah Ayah",
+        mother: "Tambah Ibu",
+        both_parents: "Tambah Sepasang Orang Tua",
+        husband: "Tambah Suami",
+        wife: "Tambah Istri",
+        child: "Tambah Anak Kandung",
+        stepchild: "Tambah Anak Tiri / Anak Tunggal",
+        sibling: "Tambah Saudara Kandung"
+      };
+      document.getElementById("formTitle").textContent = titles[relation] || "Tambah Anggota";
+
+      if (relation === "father" || relation === "husband") document.getElementById("fGender").value = "M";
+      if (relation === "mother" || relation === "wife") document.getElementById("fGender").value = "F";
+      if (relation === "both_parents") {
+        document.getElementById("fGender").value = "M";
+        document.getElementById("secondParentGroup").classList.remove("hidden");
+      }
+
+      document.getElementById("formModal").classList.remove("hidden");
+    }
+
+    function openEditModal(id) {
+      const m = getMember(id);
+      if (!m || !state.editMode) return;
+      formContext = { mode: "edit", relation: null, targetId: null, editId: id, secondParentId: null, photoData: m.photo || "" };
+      document.getElementById("formTitle").textContent = "Edit Profil Anggota";
+      document.getElementById("motherSelectGroup").classList.add("hidden");
+      document.getElementById("secondParentGroup").classList.add("hidden");
+      updateFormPhotoPreview();
+
+      document.getElementById("fName").value = m.name || "";
+      document.getElementById("fNickname").value = m.nickname || "";
+      document.getElementById("fGender").value = m.gender || "M";
+      document.getElementById("fCustomTitle").value = m.customTitle || "";
+      document.getElementById("fBirthOrder").value = m.birthOrder || "";
+      document.getElementById("fStatus").value = m.status || "alive";
+      document.getElementById("fBirthDate").value = m.birthDate || "";
+      document.getElementById("fDeathDate").value = m.deathDate || "";
+      document.getElementById("fPhone").value = m.phone || "";
+      document.getElementById("fOccupation").value = m.occupation || "";
+      document.getElementById("fCity").value = m.city || "";
+      document.getElementById("fOriginCity").value = m.originCity || "";
+      document.getElementById("fNotes").value = m.notes || "";
+      toggleDeathYear();
+
+      document.getElementById("formModal").classList.remove("hidden");
+    }
+
+    function closeFormModal() {
+      document.getElementById("formModal").classList.add("hidden");
+    }
+
+    function toggleDeathYear() {
+      const st = document.getElementById("fStatus").value;
+      const grp = document.getElementById("deathYearGroup");
+      if (st === "deceased") grp.classList.remove("hidden");
+      else grp.classList.add("hidden");
+    }
+
+    function submitMemberForm(e) {
+      e.preventDefault();
+      const name = document.getElementById("fName").value.trim();
+      if (!name) return;
+
+      const payload = {
+        name,
+        nickname: document.getElementById("fNickname").value.trim(),
+        gender: document.getElementById("fGender").value,
+        customTitle: document.getElementById("fCustomTitle").value.trim(),
+        birthOrder: parseInt(document.getElementById("fBirthOrder").value, 10) || null,
+        status: document.getElementById("fStatus").value,
+        birthDate: document.getElementById("fBirthDate").value.trim(),
+        deathDate: document.getElementById("fDeathDate").value.trim(),
+        phone: document.getElementById("fPhone").value.trim(),
+        occupation: document.getElementById("fOccupation").value.trim(),
+        city: document.getElementById("fCity").value.trim(),
+        originCity: document.getElementById("fOriginCity").value.trim(),
+        notes: document.getElementById("fNotes").value.trim(),
+        photo: formContext.photoData || ""
+      };
+
+      if (formContext.mode === "edit") {
+        const m = getMember(formContext.editId);
+        if (m) Object.assign(m, payload);
+      } else {
+        const newId = "m_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const newMember = { id: newId, ...payload, spouseIds: [], parentIds: [], isStepChild: false };
+        const target = formContext.targetId ? getMember(formContext.targetId) : null;
+        const rel = formContext.relation;
+
+        if ((rel === "husband" || rel === "wife") && target) {
+          target.spouseIds = Array.from(new Set([...target.spouseIds, newId]));
+          newMember.spouseIds = [target.id];
+        } else if (rel === "child" && target) {
+          newMember.parentIds = formContext.secondParentId ? [target.id, formContext.secondParentId] : [target.id];
+        } else if (rel === "stepchild" && target) {
+          newMember.parentIds = [target.id];
+          newMember.isStepChild = true;
+        } else if ((rel === "father" || rel === "mother") && target) {
+          target.parentIds = Array.from(new Set([...target.parentIds, newId]));
+          if (target.parentIds.length === 2) {
+            const p1 = getMember(target.parentIds[0]);
+            const p2 = getMember(target.parentIds[1]);
+            if (p1 && p2) {
+              p1.spouseIds = Array.from(new Set([...p1.spouseIds, p2.id]));
+              p2.spouseIds = Array.from(new Set([...p2.spouseIds, p1.id]));
+            }
+          }
+        } else if (rel === "both_parents" && target) {
+          const motherName = document.getElementById("fMotherName").value.trim() || "Ibu (Belum Diisi)";
+          const motherId = "m_" + (Date.now() + 1).toString(36) + Math.random().toString(36).slice(2, 5);
+          newMember.spouseIds = [motherId];
+          const motherObj = {
+            id: motherId,
+            name: motherName,
+            nickname: "",
+            customTitle: "",
+            gender: "F",
+            birthOrder: null,
+            status: payload.status,
+            birthDate: "",
+            deathDate: "",
+            phone: "",
+            occupation: "",
+            city: payload.city,
+            originCity: "",
+            notes: "",
+            photo: "",
+            spouseIds: [newId],
+            parentIds: [],
+            isStepChild: false
+          };
+          state.members.push(motherObj);
+          target.parentIds = [newId, motherId];
+        } else if (rel === "sibling" && target) {
+          if (!target.parentIds || target.parentIds.length === 0) {
+            const autoParentId = "m_p_" + Date.now().toString(36);
+            state.members.push({
+              id: autoParentId,
+              name: "Orang Tua (Belum Diisi)",
+              nickname: "",
+              customTitle: "",
+              gender: "M",
+              birthOrder: null,
+              status: "deceased",
+              birthDate: "",
+              deathDate: "",
+              phone: "",
+              occupation: "",
+              city: "",
+              originCity: "",
+              notes: "",
+              photo: "",
+              spouseIds: [],
+              parentIds: [],
+              isStepChild: false
+            });
+            target.parentIds = [autoParentId];
+          }
+          newMember.parentIds = [...target.parentIds];
+        }
+
+        state.members.push(newMember);
+      }
+
+      closeFormModal();
+      markDirty();
+      if (!document.getElementById("fullProfilePage").classList.contains("hidden") && state.selectedId) {
+        openFullProfile(state.selectedId);
+      }
+      showToast("Diterapkan! Tekan tombol bulat Simpan untuk menyimpan ke cloud.");
+    }
+
+    function deleteMember(id) {
+      if (!confirm("Yakin hapus anggota ini dari silsilah?")) return;
+      state.members = state.members.filter(m => m.id !== id);
+      state.members.forEach(m => {
+        m.spouseIds = (m.spouseIds || []).filter(sid => sid !== id);
+        m.parentIds = (m.parentIds || []).filter(pid => pid !== id);
+      });
+      closeFullProfile();
+      markDirty();
+      showToast("Anggota dihapus (tekan Simpan)");
+    }
+
+    function updateFamilyName() {
+      const val = document.getElementById("familyNameInput").value.trim();
+      if (!val) return;
+      state.familyName = val;
+      markDirty();
+      showToast("Judul diubah (tekan Simpan)");
+    }
+
+    // EKSPOR PDF & GAMBAR PNG
+    function exportToPDF() {
+      if (state.members.length === 0) {
+        showToast("Belum ada data untuk dicetak");
+        return;
+      }
+      const { positions, lines } = computeTreeLayout();
+      const coords = Object.values(positions);
+      const minX = Math.min(...coords.map(c => c.x)) - 20;
+      const minY = Math.min(...coords.map(c => c.y)) - 20;
+      const maxX = Math.max(...coords.map(c => c.x + CARD_W)) + 20;
+      const maxY = Math.max(...coords.map(c => c.y + CARD_H)) + 20;
+      const w = maxX - minX;
+      const h = maxY - minY;
+
+      const printEl = document.getElementById("printArea");
+      printEl.innerHTML = `
+        <div style="font-family:sans-serif; margin-bottom:10px;">
+          <h2 style="margin:0; font-size:18px; color:#111;">${escapeHtml(state.familyName)}</h2>
+          <p style="margin:2px 0 0; font-size:11px; color:#666;">Total ${state.members.length} Anggota • Dicetak pada ${new Date().toLocaleDateString('id-ID')}</p>
+        </div>
+        <div style="position:relative; width:${w}px; height:${h}px; transform-origin:top left; zoom:${Math.min(1, 980 / Math.max(w, 600))};">
+          <svg width="${w}" height="${h}" style="position:absolute; left:0; top:0;">
+            ${lines.map(l => `<line x1="${l.x1 - minX}" y1="${l.y1 - minY}" x2="${l.x2 - minX}" y2="${l.y2 - minY}" stroke="${l.color || '#e59a54'}" stroke-width="2"/>`).join("")}
+          </svg>
+          ${state.members.map(m => {
+            const p = positions[m.id];
+            if (!p) return "";
+            return `
+              <div style="position:absolute; left:${p.x - minX}px; top:${p.y - minY}px; width:${CARD_W}px; height:${CARD_H}px; border:1.5px solid #e5a96d; border-radius:14px; background:#fff; padding:6px; text-align:center; display:flex; flex-direction:column; justify-content:center;">
+                <div style="font-size:9px; color:#ea580c; font-weight:700;">${escapeHtml(m.customTitle || getShortCardRole(m))}</div>
+                <div style="font-size:11px; color:#111; font-weight:800; margin:3px 0;">${escapeHtml(m.name)}</div>
+                <div style="font-size:9px; color:#555;">${escapeHtml(getAgeBadgeText(m))}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+      printEl.classList.remove("hidden");
+      setTimeout(() => {
+        window.print();
+        printEl.classList.add("hidden");
+      }, 200);
+    }
+
+    function exportToPNG() {
+      if (state.members.length === 0) {
+        showToast("Belum ada data untuk diunduh");
+        return;
+      }
+      const { positions, lines } = computeTreeLayout();
+      const coords = Object.values(positions);
+      const minX = Math.min(...coords.map(c => c.x)) - 40;
+      const minY = Math.min(...coords.map(c => c.y)) - 70;
+      const maxX = Math.max(...coords.map(c => c.x + CARD_W)) + 40;
+      const maxY = Math.max(...coords.map(c => c.y + CARD_H)) + 40;
+
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = (maxX - minX) * scale;
+      canvas.height = (maxY - minY) * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = "#faf8f5";
+      ctx.fillRect(0, 0, maxX - minX, maxY - minY);
+
+      ctx.fillStyle = "#111827";
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText(state.familyName, 24, 34);
+
+      lines.forEach(l => {
+        ctx.beginPath();
+        ctx.moveTo(l.x1 - minX, l.y1 - minY);
+        ctx.lineTo(l.x2 - minX, l.y2 - minY);
+        ctx.strokeStyle = l.color || "#e59a54";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      });
+
+      state.members.forEach(m => {
+        const p = positions[m.id];
+        if (!p) return;
+        const x = p.x - minX;
+        const y = p.y - minY;
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = m.status === "deceased" ? "#d6d3d1" : "#fed7aa";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(x, y, CARD_W, CARD_H, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ea580c";
+        ctx.font = "bold 9px sans-serif";
+        ctx.fillText((m.customTitle || getShortCardRole(m)).slice(0, 22), x + CARD_W / 2, y + 32);
+
+        ctx.fillStyle = "#111827";
+        ctx.font = "bold 11px sans-serif";
+        ctx.fillText(m.name.slice(0, 20), x + CARD_W / 2, y + 58);
+
+        ctx.fillStyle = "#6b7280";
+        ctx.font = "9px sans-serif";
+        ctx.fillText(getAgeBadgeText(m).slice(0, 22), x + CARD_W / 2, y + 86);
+      });
+
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `silsilah-keluarga-${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+      showToast("Gambar silsilah berhasil diunduh");
+    }
+
+    // BACKUP & RESTORE
+    function getBackupJSONString() {
+      return JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        familyName: state.familyName,
+        members: state.members
+      }, null, 2);
+    }
+
+    function downloadBackup() {
+      const blob = new Blob([getBackupJSONString()], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cadangan-silsilah-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File cadangan .json berhasil diunduh");
+    }
+
+    function copyBackupText() {
+      copyText(getBackupJSONString(), "Teks cadangan JSON disalin! Tempel di Catatan atau WA pribadi.");
+    }
+
+    function copyText(txt, msg) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt).then(() => showToast(msg));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(msg);
+      }
+    }
+
+    function restoreBackup(event) {
+      if (!state.editMode) {
+        alert("Buka Mode Edit terlebih dahulu sebelum memulihkan file cadangan.");
+        event.target.value = "";
+        return;
+      }
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        applyRestoredJSON(e.target.result);
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function restoreFromPastedText() {
+      if (!state.editMode) {
+        alert("Buka Mode Edit terlebih dahulu sebelum memulihkan cadangan.");
+        return;
+      }
+      const raw = prompt("Tempel seluruh teks cadangan JSON di sini:");
+      if (raw) applyRestoredJSON(raw);
+    }
+
+    function applyRestoredJSON(rawText) {
+      try {
+        const parsed = JSON.parse(rawText);
+        if (!Array.isArray(parsed.members)) throw new Error("Format tidak valid");
+        if (!confirm(`Pulihkan ${parsed.members.length} anggota dari cadangan? Data saat ini akan diganti.`)) return;
+        state.familyName = parsed.familyName || state.familyName;
+        state.members = normalizeMembers(parsed.members);
+        markDirty();
+        switchTab("diagram");
+        setTimeout(fitAllTree, 60);
+        showToast("Data dipulihkan! Tekan Simpan untuk mengunggah.");
+      } catch (err) {
+        alert("Format teks/file JSON tidak valid atau rusak.");
+      }
+    }
+
+    // PENCARIAN & ZOOM LUAS (10% - 200%)
+    function handleSearch(q) {
+      const box = document.getElementById("searchResults");
+      const clearBtn = document.getElementById("clearSearchBtn");
+      const term = q.trim().toLowerCase();
+      if (!term) {
+        box.classList.add("hidden");
+        clearBtn.classList.add("hidden");
+        return;
+      }
+      clearBtn.classList.remove("hidden");
+      const matches = state.members.filter(m =>
+        (m.name && m.name.toLowerCase().includes(term)) ||
+        (m.nickname && m.nickname.toLowerCase().includes(term)) ||
+        (m.customTitle && m.customTitle.toLowerCase().includes(term)) ||
+        (m.city && m.city.toLowerCase().includes(term)) ||
+        (m.originCity && m.originCity.toLowerCase().includes(term))
+      );
+      if (matches.length === 0) {
+        box.innerHTML = `<div class="p-3 text-xs text-gray-500">Tidak ditemukan "${escapeHtml(q)}"</div>`;
+      } else {
+        box.innerHTML = matches.map(m => `
+          <button onclick="focusMember('${m.id}')" class="w-full text-left px-3 py-2.5 hover:bg-orange-50 flex items-center justify-between text-xs">
+            <div class="min-w-0 pr-2">
+              <div class="font-bold text-gray-900 truncate">${escapeHtml(m.name)}</div>
+              <div class="text-[10px] text-orange-600 truncate">${escapeHtml(getMultiTitles(m)[0])}</div>
+            </div>
+            <span class="text-[10px] font-bold text-orange-600 shrink-0">Lokasi →</span>
+          </button>
+        `).join("");
+      }
+      box.classList.remove("hidden");
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("searchResults").classList.add("hidden");
+      document.getElementById("clearSearchBtn").classList.add("hidden");
+    }
+
+    function focusMember(id) {
+      clearSearch();
+      switchTab("diagram");
+      state.selectedId = id;
+      renderDiagram();
+      const { positions } = computeTreeLayout();
+      const pos = positions[id];
+      const vp = document.getElementById("canvasViewport");
+      if (pos && vp) {
+        state.scale = 1.05;
+        state.panX = vp.clientWidth / 2 - (pos.x + CARD_W / 2) * state.scale;
+        state.panY = vp.clientHeight / 2 - (pos.y + CARD_H / 2) * state.scale;
+        updateTransform();
+      }
+    }
+
+    function fitAllTree() {
+      const { positions } = computeTreeLayout();
+      const coords = Object.values(positions);
+      const vp = document.getElementById("canvasViewport");
+      if (!coords.length || !vp) return;
+      const minX = Math.min(...coords.map(c => c.x));
+      const maxX = Math.max(...coords.map(c => c.x + CARD_W));
+      const minY = Math.min(...coords.map(c => c.y));
+      const maxY = Math.max(...coords.map(c => c.y + CARD_H));
+      const treeW = Math.max(maxX - minX, 200);
+      const treeH = Math.max(maxY - minY, 200);
+
+      const scaleX = (vp.clientWidth - 48) / treeW;
+      const scaleY = (vp.clientHeight - 150) / treeH;
+      state.scale = Math.min(1.0, Math.max(0.10, +Math.min(scaleX, scaleY).toFixed(2)));
+      state.panX = (vp.clientWidth - treeW * state.scale) / 2 - minX * state.scale;
+      state.panY = 95 + Math.max(0, (vp.clientHeight - 150 - treeH * state.scale) / 2) - minY * state.scale;
+      updateTransform();
+    }
+
+    function zoomBy(delta) {
+      state.scale = Math.min(2.0, Math.max(0.10, +(state.scale + delta).toFixed(2)));
+      updateTransform();
+    }
+
+    function updateTransform() {
+      const world = document.getElementById("treeWorld");
+      world.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.scale})`;
+      document.getElementById("zoomLabel").textContent = Math.round(state.scale * 100) + "%";
+    }
+
+    // GESTUR PAN & PINCH-TO-ZOOM (10% - 200%)
+    (function setupGestures() {
+      const vp = document.getElementById("canvasViewport");
+      let isDragging = false, startX = 0, startY = 0, initPinchDist = 0, initScale = 1;
+
+      vp.addEventListener("pointerdown", e => {
+        if (e.target.closest("button") || e.target.closest("[onclick]")) return;
+        isDragging = true;
+        startX = e.clientX - state.panX;
+        startY = e.clientY - state.panY;
+      });
+      window.addEventListener("pointermove", e => {
+        if (!isDragging) return;
+        state.panX = e.clientX - startX;
+        state.panY = e.clientY - startY;
+        updateTransform();
+      });
+      window.addEventListener("pointerup", () => { isDragging = false; });
+
+      vp.addEventListener("touchstart", e => {
+        if (e.touches.length === 2) {
+          isDragging = false;
+          initPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          initScale = state.scale;
+        }
+      }, { passive: true });
+
+      vp.addEventListener("touchmove", e => {
+        if (e.touches.length === 2 && initPinchDist > 0) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          state.scale = Math.min(2.0, Math.max(0.10, +(initScale * (dist / initPinchDist)).toFixed(2)));
+          updateTransform();
+        }
+      }, { passive: true });
+    })();
+
+    // NAVIGASI TAB
+    function switchTab(tab) {
+      ["tabDiagram", "tabInfo", "tabProfiles"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      ["navDiagram", "navInfo", "navProfiles"].forEach(id => {
+        const el = document.getElementById(id);
+        el.className = "flex flex-col items-center justify-center flex-1 py-1 text-gray-400";
+      });
+
+      if (tab === "diagram") {
+        document.getElementById("tabDiagram").classList.remove("hidden");
+        document.getElementById("navDiagram").className = "flex flex-col items-center justify-center flex-1 py-1 text-orange-600 bg-orange-50/70 rounded-xl mx-1";
+      } else if (tab === "info") {
+        document.getElementById("tabInfo").classList.remove("hidden");
+        document.getElementById("navInfo").className = "flex flex-col items-center justify-center flex-1 py-1 text-orange-600 bg-orange-50/70 rounded-xl mx-1";
+      } else {
+        document.getElementById("tabProfiles").classList.remove("hidden");
+        document.getElementById("navProfiles").className = "flex flex-col items-center justify-center flex-1 py-1 text-orange-600 bg-orange-50/70 rounded-xl mx-1";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add("hidden"), 2800);
+    }
+
+    loadFromCloud();
+  </script>
+</body>
+</html>
